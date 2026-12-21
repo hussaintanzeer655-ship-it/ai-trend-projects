@@ -1,11 +1,13 @@
-CURRENT: anti-fomo-journal
+CURRENT: vespra-monolith
+STYLE: cinematic
 
-Idea source: https://blog.startupstash.com/8-micro-saas-ideas-exploiting-the-2026-retail-investing-boom-complete-with-weekend-tech-stacks-981b8b622a3b
+Idea source: https://canoe.com/tech/health-wellness-tech-trends-2026
 
 Done:
-- Started `projects/anti-fomo-journal/` (Pre-Trade Calm Journal), a client-side static web app for logging trade thesis, entry/stop/target levels, and emotional state before placing a trade.
-- Added live Long/Short level validation, automatic Risk/Reward and stop/target percentage calculation, FOMO/R:R/thesis warnings, and `localStorage` persistence with status cycling and deletion.
+- Started `projects/vespra-monolith/` for **VESPRA M1**, an invented architectural 660nm/850nm red-light and circadian recovery monolith in obsidian black and solar crimson-orange (`#ff4518`).
+- Built full-screen hero with huge masked uppercase typography (`SOLAR` / `SILENCE`), an original SVG centrepiece monolith that rotates and scales on scroll, ambient drifting photon canvas, and horizontal marquee band.
+- Added GSAP 3.12.5 + ScrollTrigger pinned 3-chapter engineering stage with rotating orbital SVG cutaway, kinetic sliding spectrum headlines, interactive wavelength preset switcher (`660NM`, `850NM`, `2200K`), staggered specs grid, and polished footer—with full no-JS readability, mobile support, and `prefers-reduced-motion` handling.
 
 Next:
-- Add filtering by mindset/status and a breakdown of win rate by emotional state (Calm vs. FOMO/Revenge/Bored).
-- Add one-click CSV/JSON export and optional position-size calculator based on max dollar risk.
+- Add an interactive 3D-tilted architectural exploded-layer view (quartz lens, emitter array, vapor-chamber spine) scrubbed by scroll.
+- Add a ritual session timer & distance-to-irradiance calculator card with smooth animated SVG dosage ring.
