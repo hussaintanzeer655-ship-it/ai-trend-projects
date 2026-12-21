@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pre-Trade Calm Journal</title>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --ink: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8; --ok: #22c55e; --warn: #f59e0b; --bad: #ef4444; --line: #334155; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; }
+    main { max-width: 920px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+    header { margin-bottom: 1.5rem; }
+    h1 { margin: 0 0 0.25rem; font-size: 1.75rem; }
+    .sub { margin: 0; color: var(--muted); font-size: 0.95rem; }
+    .grid { display: grid; gap: 1.25rem; grid-template-columns: 1fr; }
+    @media (min-width: 780px) { .grid { grid-template-columns: 1fr 1.1fr; align-items: start; } }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1.15rem; }
+    .row { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); margin-bottom: 0.75rem; }
+    label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.85rem; color: var(--muted); }
+    input, select, textarea { background: #0b1220; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 0.55rem 0.65rem; font: inherit; }
+    textarea { min-height: 82px; resize: vertical; }
+    button { background: var(--accent); color: #082f49; border: 0; border-radius: 8px; padding: 0.65rem 1rem; font-weight: 700; cursor: pointer; font: inherit; }
+    button:hover { opacity: 0.92; }
+    .ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); padding: 0.3rem 0.6rem; font-size: 0.8rem; font-weight: 600; }
+    .check { border-radius: 10px; padding: 0.75rem 0.9rem; margin: 0.85rem 0; font-size: 0.9rem; border: 1px solid var(--line); background: #0b1220; }
+    .check.ok { border-color: var(--ok); color: #bbf7d0; }
+    .check.warn { border-color: var(--warn); color: #fde68a; }
+    .check.bad { border-color: var(--bad); color: #fecaca; }
+    .entries { display: flex; flex-direction: column; gap: 0.85rem; margin-top: 0.75rem; }
+    .entry { border: 1px solid var(--line); border-radius: 10px; padding: 0.85rem; background: #0b1220; }
+    .entry-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .badges { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; }
+    .pill { font-size: 0.75rem; padding: 0.15rem 0.5rem; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+    .pill.calm { border-color: var(--ok); color: #86efac; }
+    .pill.alert { border-color: var(--warn); color: #fde68a; }
+    .meta { font-size: 0.82rem; color: var(--muted); margin: 0.45rem 0; }
+    .thesis { margin: 0.4rem 0 0.65rem; font-size: 0.92rem; white-space: pre-wrap; }
+    .actions { display: flex; gap: 0.5rem; justify-content: flex-end; }
+    .empty { color: var(--muted); font-size: 0.9rem; margin: 0.5rem 0 0; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Pre-Trade Calm Journal</h1>
+      <p class="sub">Write your entry logic, stop-loss, and mindset before you click buy. Stored locally in your browser.</p>
+    </header>
+    <div class="grid">
+      <section class="card" aria-labelledby="form-heading">
+        <h2 id="form-heading" style="margin:0 0 0.85rem;font-size:1.1rem;">New Pre-Trade Check</h2>
+        <form id="trade-form">
+          <div class="row">
+            <label>Asset / Ticker<input id="asset" required maxlength="20" placeholder="e.g. AAPL, BTC"></label>
+            <label>Side<select id="side"><option value="Long">Long</option><option value="Short">Short</option></select></label>
+            <label>Mindset<select id="mindset"><option value="Calm">Calm</option><option value="FOMO">FOMO</option><option value="Revenge">Revenge</option><option value="Bored">Bored</option></select></label>
+          </div>
+          <div class="row">
+            <label>Entry Price<input id="entry" type="number" step="any" min="0.000001" required placeholder="100"></label>
+            <label>Stop-Loss<input id="stop" type="number" step="any" min="0.000001" required placeholder="95"></label>
+            <label>Target Price<input id="target" type="number" step="any" min="0.000001" required placeholder="115"></label>
+          </div>
+          <label>Entry Thesis &amp; Invalidation<textarea id="thesis" required maxlength="500" placeholder="Why this setup? What proves you wrong?"></textarea></label>
+          <div id="live-check" class="check" aria-live="polite">Enter prices and thesis to calculate Risk/Reward and check FOMO risk.</div>
+          <button type="submit" style="width:100%;">Log Pre-Trade Plan</button>
+        </form>
+      </section>
+      <section class="card" aria-labelledby="log-heading">
+        <div class="entry-head">
+          <h2 id="log-heading" style="margin:0;font-size:1.1rem;">Saved Trade Plans</h2>
+          <span id="summary" class="pill">0 logged</span>
+        </div>
+        <div id="entries" class="entries"></div>
+      </section>
+    </div>
+  </main>
+  <script src="app.js" defer></script>
+</body>
+</html>
