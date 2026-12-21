@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VESPRA M1 — Architectural Red-Light Recovery Monolith</title>
+  <style>
+    :root {
+      --bg: #060608;
+      --surface: #0e0d12;
+      --surface-2: #15131b;
+      --ink: #f5f2eb;
+      --muted: #ada69b;
+      --accent: #ff4518;
+      --accent-hot: #ff7c3a;
+      --line: rgba(245, 242, 235, 0.14);
+      --display: "Arial Black", "Helvetica Neue", Impact, system-ui, sans-serif;
+      --sans: "Helvetica Neue", system-ui, -apple-system, sans-serif;
+      --mono: ui-monospace, "SFMono-Regular", Menlo, monospace;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; background: var(--bg); color: var(--ink); }
+    body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--ink); overflow-x: clip; line-height: 1.5; }
+    a { color: inherit; text-decoration: none; }
+    .container { width: min(1240px, 92vw); margin: 0 auto; }
+    .mono { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+    .accent { color: var(--accent); }
+    .nav { position: fixed; top: 0; left: 0; right: 0; z-index: 40; backdrop-filter: blur(12px); background: rgba(6, 6, 8, 0.72); border-bottom: 1px solid var(--line); }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; padding: 0.9rem 0; gap: 1rem; }
+    .brand { font-family: var(--display); font-weight: 900; letter-spacing: 0.12em; font-size: 0.95rem; text-transform: uppercase; display: inline-flex; align-items: center; gap: 0.55rem; }
+    .brand-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 14px var(--accent); }
+    .nav-links { display: flex; gap: 1.4rem; align-items: center; }
+    .nav-links a { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); transition: color 0.25s ease; }
+    .nav-links a:hover, .nav-links a:focus-visible { color: var(--ink); }
+    .pill-cta { border: 1px solid var(--accent); color: var(--ink); padding: 0.45rem 0.95rem; border-radius: 999px; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; transition: background 0.28s ease, transform 0.28s ease, box-shadow 0.28s ease; }
+    .pill-cta:hover, .pill-cta:focus-visible { background: var(--accent); color: #060608; transform: translateY(-2px); box-shadow: 0 8px 26px rgba(255, 69, 24, 0.35); }
+    .hero { position: relative; min-height: 100svh; display: grid; place-items: center; padding: 6.5rem 0 3.5rem; overflow: hidden; }
+    #photon-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0.75; }
+    .hero-aura { position: absolute; width: min(76vw, 680px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(255, 69, 24, 0.38) 0%, rgba(168, 22, 0, 0.16) 44%, transparent 72%); filter: blur(18px); pointer-events: none; }
+    .hero-grid { position: absolute; inset: 0; background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 88px 88px; opacity: 0.18; mask-image: radial-gradient(circle at center, #000 32%, transparent 78%); pointer-events: none; }
+    .hero-stage { position: relative; z-index: 2; width: min(1240px, 92vw); display: grid; grid-template-rows: auto 1fr auto; align-items: center; justify-items: center; text-align: center; gap: 1.2rem; }
+    .hero-word { font-family: var(--display); font-weight: 900; text-transform: uppercase; font-size: clamp(3.6rem, 15vw, 12.2rem); line-height: 0.84; letter-spacing: -0.045em; margin: 0; user-select: none; }
+    .hero-visual-wrap { position: relative; display: grid; place-items: center; width: 100%; padding: 0.5rem 0; }
+    .hero-word-back { position: relative; z-index: 1; color: rgba(245, 242, 235, 0.14); -webkit-text-stroke: 1px rgba(245, 242, 235, 0.34); }
+    .hero-product { position: relative; z-index: 2; width: clamp(190px, 24vw, 290px); margin: -3.2rem 0 -3.6rem; filter: drop-shadow(0 28px 60px rgba(255, 69, 24, 0.28)); will-change: transform; }
+    .hero-word-front { position: relative; z-index: 3; color: var(--ink); mix-blend-mode: exclusion; text-shadow: 0 0 40px rgba(255, 69, 24, 0.25); }
+    .hero-foot { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; width: 100%; gap: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--line); text-align: left; }
+    .hero-copy { max-width: 44ch; margin: 0; color: var(--muted); font-size: 0.98rem; }
+    .scroll-cue { display: inline-flex; align-items: center; gap: 0.65rem; font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink); }
+    .scroll-line { width: 42px; height: 1px; background: var(--accent); display: inline-block; }
+    .marquee-band { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--surface); overflow: hidden; padding: 1.15rem 0; }
+    .marquee-track { display: flex; width: max-content; gap: 2.5rem; animation: marquee 24s linear infinite; will-change: transform; }
+    .marquee-item { font-family: var(--display); font-weight: 900; text-transform: uppercase; font-size: clamp(1.35rem, 3.2vw, 2.5rem); letter-spacing: 0.03em; white-space: nowrap; display: inline-flex; align-items: center; gap: 2.5rem; }
+    .marquee-item span { color: var(--accent); }
+    @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+    .story { position: relative; padding: 5.5rem 0; }
+    .story-pin { position: relative; min-height: 88svh; display: grid; grid-template-columns: 1fr; gap: 2.5rem; align-items: center; overflow: hidden; }
+    @media (min-width: 860px) { .story-pin { grid-template-columns: 1.05fr 0.95fr; gap: 3.5rem; } }
+    .story-mask-word { position: absolute; left: -4vw; top: 50%; transform: translateY(-50%); font-family: var(--display); font-weight: 900; font-size: clamp(5rem, 18vw, 15rem); line-height: 0.85; letter-spacing: -0.05em; text-transform: uppercase; color: rgba(255, 69, 24, 0.08); white-space: nowrap; pointer-events: none; z-index: 0; }
+    .story-stage { position: relative; z-index: 2; display: grid; place-items: center; min-height: 440px; }
+    .story-monolith { width: clamp(230px, 32vw, 350px); will-change: transform; filter: drop-shadow(0 20px 55px rgba(255, 69, 24, 0.24)); }
+    .story-beats { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 1.15rem; }
+    .story-beat { padding: 1.4rem 1.5rem; border: 1px solid var(--line); border-radius: 14px; background: rgba(14, 13, 18, 0.86); transition: border-color 0.35s ease, transform 0.35s ease, opacity 0.35s ease; }
+    .story-beat.is-active { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(255, 69, 24, 0.28), 0 18px 40px rgba(0, 0, 0, 0.45); }
+    .story-beat h3 { margin: 0.35rem 0 0.45rem; font-family: var(--display); font-size: 1.35rem; text-transform: uppercase; letter-spacing: -0.01em; }
+    .story-beat p { margin: 0; color: var(--muted); font-size: 0.94rem; }
+    .spectrum { padding: 6rem 0; border-top: 1px solid var(--line); position: relative; overflow: hidden; }
+    .slide-headline-wrap { margin-bottom: 2.5rem; }
+    .slide-line { font-family: var(--display); font-weight: 900; font-size: clamp(2.5rem, 8.5vw, 6.8rem); line-height: 0.9; letter-spacing: -0.04em; text-transform: uppercase; margin: 0; }
+    .slide-line.outline { color: transparent; -webkit-text-stroke: 1.2px rgba(245, 242, 235, 0.55); }
+    .spectrum-panel { display: grid; grid-template-columns: 1fr; gap: 2rem; border: 1px solid var(--line); border-radius: 18px; background: linear-gradient(155deg, var(--surface) 0%, #09080d 100%); padding: clamp(1.25rem, 3vw, 2.5rem); }
+    @media (min-width: 860px) { .spectrum-panel { grid-template-columns: 1.15fr 0.85fr; align-items: center; } }
+    .mode-tabs { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 1.25rem; }
+    .mode-btn { background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 0.55rem 1rem; font-family: var(--mono); font-size: 0.74rem; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; transition: all 0.25s ease; }
+    .mode-btn:hover, .mode-btn:focus-visible { border-color: var(--ink); color: var(--ink); transform: translateY(-1px); }
+    .mode-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #060608; font-weight: 700; }
+    .spectrum-svg { width: 100%; height: auto; display: block; border-radius: 12px; background: #07060a; border: 1px solid var(--line); }
+    .readout-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.9rem; margin-top: 1.25rem; }
+    .readout { padding: 0.95rem; border-radius: 12px; background: rgba(255, 255, 255, 0.025); border: 1px solid var(--line); }
+    .readout strong { display: block; font-family: var(--display); font-size: 1.45rem; margin-top: 0.25rem; color: var(--ink); }
+    .specs { padding: 5.5rem 0; border-top: 1px solid var(--line); }
+    .specs-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 2.5rem; }
+    .specs-head h2 { margin: 0.35rem 0 0; font-family: var(--display); font-size: clamp(2rem, 5vw, 3.8rem); text-transform: uppercase; letter-spacing: -0.03em; line-height: 0.95; }
+    .specs-grid { display: grid; gap: 1.1rem; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+    .spec-card { position: relative; padding: 1.65rem; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); transition: transform 0.3s ease, border-color 0.3s ease, background 0.3s ease; }
+    .spec-card:hover { transform: translateY(-6px); border-color: var(--accent); background: #131018; }
+    .spec-val { font-family: var(--display); font-size: clamp(2rem, 3.6vw, 2.85rem); line-height: 1; margin: 0.75rem 0 0.45rem; color: var(--ink); }
+    .spec-card p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+    footer { border-top: 1px solid var(--line); padding: 4.5rem 0 2.5rem; background: #040406; }
+    .footer-giant { font-family: var(--display); font-weight: 900; font-size: clamp(3rem, 12vw, 9.5rem); line-height: 0.86; letter-spacing: -0.045em; text-transform: uppercase; margin: 0 0 2.5rem; }
+    .footer-grid { display: grid; gap: 2rem; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); padding-bottom: 2.2rem; border-bottom: 1px solid var(--line); }
+    .footer-col h4 { margin: 0 0 0.75rem; font-family: var(--mono); font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+    .footer-col ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.45rem; color: var(--muted); font-size: 0.9rem; }
+    .footer-col a:hover { color: var(--ink); }
+    .footer-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem; padding-top: 1.5rem; }
+    @media (max-width: 680px) { .nav-links { display: none; } .hero-product { margin: -1.4rem 0 -1.8rem; } }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .marquee-track { animation: none; }
+      *, *::before, *::after { transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="#top"><span class="brand-dot" aria-hidden="true"></span>VESPRA // M1</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#story">Story</a>
+        <a href="#spectrum">Spectrum</a>
+        <a href="#specs">Architecture</a>
+      </nav>
+      <a class="pill-cta" href="#specs">Spec Sheet</a>
+    </div>
+  </header>
+  <main id="top">
+    <section class="hero" aria-label="VESPRA M1 Introduction">
+      <canvas id="photon-canvas" aria-hidden="true"></canvas>
+      <div class="hero-aura" aria-hidden="true"></div>
+      <div class="hero-grid" aria-hidden="true"></div>
+      <div class="hero-stage">
+        <div class="mono">ARCHITECTURAL PHOTOBIOMODULATION • 660NM / 850NM</div>
+        <div class="hero-visual-wrap">
+          <h1 class="hero-word hero-word-back">SOLAR</h1>
+          <svg class="hero-product" id="hero-monolith" viewBox="0 0 320 500" role="img" aria-label="VESPRA M1 matte-black vertical red-light recovery monolith">
+            <defs>
+              <linearGradient id="chassis" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#292631"/><stop offset="48%" stop-color="#111016"/><stop offset="100%" stop-color="#07060a"/></linearGradient>
+              <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ff8a4c"/><stop offset="50%" stop-color="#ff4518"/><stop offset="100%" stop-color="#401007"/></linearGradient>
+              <radialGradient id="coreGlow" cx="50%" cy="46%" r="54%"><stop offset="0%" stop-color="#ffd0a6"/><stop offset="28%" stop-color="#ff531a"/><stop offset="72%" stop-color="#b51700"/><stop offset="100%" stop-color="#160608"/></radialGradient>
+              <filter id="bloom" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            </defs>
+            <ellipse cx="160" cy="468" rx="108" ry="18" fill="#ff4518" opacity="0.22"/>
+            <rect x="64" y="22" width="192" height="414" rx="28" fill="url(#chassis)" stroke="url(#rim)" stroke-width="2.2"/>
+            <rect x="78" y="36" width="164" height="386" rx="20" fill="#09080d" stroke="rgba(255,255,255,0.08)"/>
+            <rect x="104" y="64" width="112" height="278" rx="56" fill="url(#coreGlow)" filter="url(#bloom)"/>
+            <g fill="#fff0d9" opacity="0.88">
+              <circle cx="140" cy="112" r="5"/><circle cx="180" cy="112" r="5"/>
+              <circle cx="140" cy="156" r="6"/><circle cx="180" cy="156" r="6"/>
+              <circle cx="140" cy="202" r="6.5"/><circle cx="180" cy="202" r="6.5"/>
+              <circle cx="140" cy="248" r="6"/><circle cx="180" cy="248" r="6"/>
+              <circle cx="140" cy="292" r="5"/><circle cx="180" cy="292" r="5"/>
+            </g>
+            <line x1="160" y1="74" x2="160" y2="332" stroke="#ffd8b5" stroke-opacity="0.35" stroke-width="1.5"/>
+            <circle cx="160" cy="382" r="18" fill="#15131b" stroke="#ff5e2b" stroke-width="1.8"/>
+            <circle cx="160" cy="382" r="5" fill="#ff4518"/>
+            <path d="M98 436 L222 436 L242 464 L78 464 Z" fill="#14121a" stroke="rgba(255,255,255,0.14)"/>
+          </svg>
+          <p class="hero-word hero-word-front" aria-hidden="true">SILENCE</p>
+        </div>
+        <div class="hero-foot">
+          <p class="hero-copy">Milled from solid obsidian aluminum, VESPRA M1 delivers dual-band 660nm deep red and 850nm near-infrared light with zero fan noise—turning evening recovery into an architectural ritual.</p>
+          <a class="scroll-cue" href="#story"><span class="scroll-line" aria-hidden="true"></span>Scroll to Explore</a>
+        </div>
+      </div>
+    </section>
+    <div class="marquee-band" aria-hidden="true">
+      <div class="marquee-track">
+        <div class="marquee-item">660NM DEEP RED <span>✦</span> 850NM NEAR-INFRARED <span>✦</span> 0 DB CONVECTION <span>✦</span> 0.0% FLICKER <span>✦</span> MILLED 6061 OBSIDIAN <span>✦</span></div>
+        <div class="marquee-item">660NM DEEP RED <span>✦</span> 850NM NEAR-INFRARED <span>✦</span> 0 DB CONVECTION <span>✦</span> 0.0% FLICKER <span>✦</span> MILLED 6061 OBSIDIAN <span>✦</span></div>
+      </div>
+    </div>
+    <section class="story" id="story" aria-labelledby="story-title">
+      <div class="container">
+        <div class="story-pin">
+          <div class="story-mask-word" aria-hidden="true">PHOTONIC</div>
+          <div class="story-stage">
+            <svg class="story-monolith" id="story-monolith" viewBox="0 0 380 420" role="img" aria-label="Orbital engineering diagram of VESPRA M1">
+              <defs>
+                <radialGradient id="storyGlow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#ffb880"/><stop offset="40%" stop-color="#ff4518"/><stop offset="100%" stop-color="#060608" stop-opacity="0"/></radialGradient>
+              </defs>
+              <circle cx="190" cy="210" r="168" fill="url(#storyGlow)" opacity="0.55" class="story-aura"/>
+              <g class="chassis-ring" transform-origin="190 210">
+                <circle cx="190" cy="210" r="158" fill="none" stroke="rgba(245,242,235,0.22)" stroke-dasharray="4 10" stroke-width="1.5"/>
+                <circle cx="190" cy="210" r="134" fill="none" stroke="#ff4518" stroke-opacity="0.55" stroke-dasharray="60 24" stroke-width="1.5"/>
+              </g>
+              <g class="monolith-body" transform-origin="190 210">
+                <rect x="122" y="42" width="136" height="336" rx="22" fill="#121018" stroke="#ff6c38" stroke-width="2"/>
+                <rect x="148" y="72" width="84" height="236" rx="42" fill="#ff4518" class="emitter-core"/>
+                <rect x="164" y="90" width="52" height="200" rx="26" fill="#ffd8b0" opacity="0.45"/>
+                <g stroke="rgba(245,242,235,0.35)" stroke-width="1.5">
+                  <line x1="138" y1="332" x2="242" y2="332"/><line x1="138" y1="344" x2="242" y2="344"/><line x1="138" y1="356" x2="242" y2="356"/>
+                </g>
+              </g>
+            </svg>
+          </div>
+          <div class="story-beats">
+            <span class="mono" id="story-title">Scroll-Driven Engineering</span>
+            <article class="story-beat is-active" data-word="PHOTONIC">
+              <div class="mono accent">01 / Dual-Band Precision</div>
+              <h3>Targeted 660nm &amp; 850nm Optics</h3>
+              <p>Collimated 30° quartz lenses focus therapeutic red and near-infrared energy directly onto tissue with minimal scatter across a 10-minute session.</p>
+            </article>
+            <article class="story-beat" data-word="SILENCE">
+              <div class="mono accent">02 / Passive Thermal Architecture</div>
+              <h3>Zero Fans. Zero Hum.</h3>
+              <p>Internal vapor-chamber fins channel heat cleanly through the rear obsidian spine, keeping acoustic output at 0 dB for meditative evening wind-downs.</p>
+            </article>
+            <article class="story-beat" data-word="RITUAL">
+              <div class="mono accent">03 / Circadian Dusk Fade</div>
+              <h3>Adaptive Sunset Ramp</h3>
+              <p>A tactile weighted dial shifts seamlessly from high-irradiance recovery to an ultra-warm 2200K ember glow free of sleep-disrupting blue wavelengths.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="spectrum" id="spectrum" aria-labelledby="spectrum-heading">
+      <div class="container">
+        <div class="slide-headline-wrap">
+          <div class="mono">Optical Calibration</div>
+          <h2 class="slide-line slide-left" id="spectrum-heading">TUNE THE</h2>
+          <p class="slide-line outline slide-right" aria-hidden="true">SPECTRUM</p>
+        </div>
+        <div class="spectrum-panel">
+          <div>
+            <div class="mode-tabs" role="group" aria-label="Wavelength presets">
+              <button class="mode-btn" type="button" data-mode="red" aria-pressed="true">660NM Deep Red</button>
+              <button class="mode-btn" type="button" data-mode="nir" aria-pressed="false">850NM Near-IR</button>
+              <button class="mode-btn" type="button" data-mode="dusk" aria-pressed="false">2200K Dusk</button>
+            </div>
+            <svg class="spectrum-svg" viewBox="0 0 600 220" role="img" aria-label="Optical emission curve visualization">
+              <defs>
+                <linearGradient id="waveFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ff4518" stop-opacity="0.55"/><stop offset="100%" stop-color="#ff4518" stop-opacity="0"/></linearGradient>
+              </defs>
+              <g stroke="rgba(245,242,235,0.1)" stroke-width="1">
+                <line x1="0" y1="55" x2="600" y2="55"/><line x1="0" y1="110" x2="600" y2="110"/><line x1="0" y1="165" x2="600" y2="165"/>
+              </g>
+              <path id="wave-area" d="M 0 190 C 120 190, 170 40, 260 40 C 350 40, 410 190, 600 190 L 600 220 L 0 220 Z" fill="url(#waveFill)"/>
+              <path id="wave-line" d="M 0 190 C 120 190, 170 40, 260 40 C 350 40, 410 190, 600 190" fill="none" stroke="#ff6c38" stroke-width="3.5" stroke-linecap="round"/>
+              <text x="20" y="206" fill="#ada69b" font-family="monospace" font-size="11">450NM</text>
+              <text x="250" y="206" fill="#ff7c3a" font-family="monospace" font-size="11" id="wave-peak-label">PEAK 660NM</text>
+              <text x="530" y="206" fill="#ada69b" font-family="monospace" font-size="11">950NM</text>
+            </svg>
+          </div>
+          <div>
+            <div class="mono accent" id="mode-kicker">SURFACE &amp; COLLAGEN FOCUS</div>
+            <h3 id="mode-title" style="font-family:var(--display);font-size:1.75rem;text-transform:uppercase;margin:0.4rem 0 0.6rem;">660nm Crimson Band</h3>
+            <p id="mode-desc" style="margin:0;color:var(--muted);">Absorbed efficiently in dermal layers for evening skin renewal and calm ambient warmth without harsh glare.</p>
+            <div class="readout-grid">
+              <div class="readout"><span class="mono">Irradiance</span><strong id="mode-irradiance">142 mW/cm²</strong></div>
+              <div class="readout"><span class="mono">Session</span><strong id="mode-session">10 MIN</strong></div>
+              <div class="readout"><span class="mono">Flicker Index</span><strong>0.0% DC</strong></div>
+              <div class="readout"><span class="mono">Acoustic Floor</span><strong>0 dB</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="specs" id="specs" aria-labelledby="specs-heading">
+      <div class="container">
+        <div class="specs-head">
+          <div><div class="mono">Hardware Architecture</div><h2 id="specs-heading">Engineered For Quiet Permanence</h2></div>
+          <span class="mono">EDITION 01 • CONCEPT HARDWARE</span>
+        </div>
+        <div class="specs-grid">
+          <article class="spec-card"><div class="mono">Optical Output</div><div class="spec-val">142<span class="accent"> mW</span></div><p>Measured at 15 cm through dual-wavelength 30° optical quartz lenses.</p></article>
+          <article class="spec-card"><div class="mono">Thermal Noise</div><div class="spec-val">0.0<span class="accent"> dB</span></div><p>CNC-milled 6061 aluminum convection spine eliminates mechanical fans.</p></article>
+          <article class="spec-card"><div class="mono">Blue-Light Leakage</div><div class="spec-val">0<span class="accent">%</span></div><p>Constant-current driver ensures zero flicker and zero 460nm circadian spike.</p></article>
+          <article class="spec-card"><div class="mono">Monolith Height</div><div class="spec-val">580<span class="accent"> mm</span></div><p>Weighted bronze-anodized plinth built to anchor bedside or studio tables.</p></article>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="container">
+      <p class="footer-giant">OWN THE <span class="accent">DUSK.</span></p>
+      <div class="footer-grid">
+        <div class="footer-col">
+          <h4>VESPRA LABS</h4>
+          <ul><li>Architectural light instruments for recovery, focus, and quiet night routines.</li></ul>
+        </div>
+        <div class="footer-col">
+          <h4>Navigate</h4>
+          <ul><li><a href="#top">Overview</a></li><li><a href="#story">Engineering Story</a></li><li><a href="#spectrum">Optical Spectrum</a></li><li><a href="#specs">Specifications</a></li></ul>
+        </div>
+        <div class="footer-col">
+          <h4>Technical Notes</h4>
+          <ul><li>660nm / 850nm Dual-Band</li><li>Constant-Current Zero Flicker</li><li>Passive Convection Chassis</li></ul>
+        </div>
+      </div>
+      <div class="footer-bottom mono">
+        <span>© 2026 VESPRA LABS — ORIGINAL INVENTED CONCEPT</span>
+        <span>NO REMOTE IMAGES • GSAP 3.12.5 + SCROLLTRIGGER</span>
+      </div>
+    </div>
+  </footer>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
